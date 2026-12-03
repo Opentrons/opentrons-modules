@@ -1,18 +1,17 @@
 /*
- * the primary interface to the host communications task
+ * Interface for the firmware-specifc parts of the host comms task
  */
 #pragma once
 
 #include <cstring>
+#include <tuple>
 
 #include "core/ack_cache.hpp"
-#include "core/gcode_parser.hpp"
 #include "core/version.hpp"
 #include "errors.hpp"
 #include "hal/message_queue.hpp"
 #include "messages.hpp"
 #include "plate-hotel/errors.hpp"
-#include "plate-hotel/gcodes.hpp"
 #include "plate-hotel/messages.hpp"
 
 namespace tasks {
@@ -20,9 +19,10 @@ template <template <class> class QueueImpl>
 struct Tasks;
 };
 
+static constexpr size_t TICKS_TO_WAIT_ON_SEND = 10;
 namespace host_comms_task {
 
-using Message = messages::HostCommsMessage;
+using Message = platehotel::messages::HostCommTaskMessage;
 
 // By using a template template parameter here, we allow the code instantiating
 // this template to do so as HostCommsTask<SomeQueueImpl> rather than
@@ -35,18 +35,6 @@ class HostCommsTask {
     using Aggregator = typename tasks::Tasks<QueueImpl>::QueueAggregator;
     using Queues = typename tasks::Tasks<QueueImpl>;
 
-  private:
-    using GCodeParser =
-        gcode::GroupParser<gcode::EnterBootloader, gcode::SetSerialNumber,
-                           gcode::GetSystemInfo, gcode::GetResetReason>;
-
-    using AckOnlyCache =
-        AckCache<8, gcode::EnterBootloader, gcode::SetSerialNumber>;
-    using GetSystemInfoCache = AckCache<8, gcode::GetSystemInfo>;
-    using GetResetReasonCache = AckCache<8, gcode::GetResetReason>;
-
-  public:
-    static constexpr size_t TICKS_TO_WAIT_ON_SEND = 10;
     explicit HostCommsTask(Queue& q, Aggregator* aggregator)
         : message_queue(q), task_registry(aggregator) {}
     HostCommsTask(const HostCommsTask& other) = delete;
@@ -58,7 +46,6 @@ class HostCommsTask {
     auto provide_aggregator(Aggregator* aggregator) {
         task_registry = aggregator;
     }
-
     /**
      * run_once() runs one spin of the task. This means it
      * - waits for a message to come in on its queue (either from another task,
@@ -103,297 +90,187 @@ class HostCommsTask {
         return std::visit(visit_helper, message);
     }
 
+    template <typename InputIt, typename InputLimit>
+    requires std::forward_iterator<InputIt> &&
+        std::sized_sentinel_for<InputLimit, InputIt>
+    auto handle_message(platehotel::messages::HostCommTaskMessage& m,
+                        InputIt tx_into, InputLimit tx_limit) -> InputIt {
+        // we need a this-capturing lambda to pass on the call to our set of
+        // member function overloads because otherwise we would need a pointer
+        // to member function, and you can't really do that with variant visit.
+        // we also need to current the transmit buffer details in.
+        auto visit_helper = [this, tx_into, tx_limit](auto& m) -> InputIt {
+            return this->visit_message(m, tx_into, tx_limit);
+        };
+
+        // now, calling visit on the visit helper will pass through the calls to
+        // our message handlers, and will pass through whatever the messages
+        // return (aka how much data they wrote, if any) to the caller.
+        return std::visit(visit_helper, m);
+    }
+
     [[nodiscard]] auto may_connect() const -> bool { return may_connect_latch; }
 
   private:
-    /**
-     * visit_message is a set of overloads for all the messages that the task
-     * accepts. Because of the way we're calling this, in a lambda with an auto
-     * param passed to std::visit, the compiler ensures that we have a handler
-     * for every kind of message we accept. All these functions have uniform
-     * arguments (the particular message they handle and the tx buffer details)
-     * and the same return type (how many bytes they put into the buffer, if
-     * any). They may call other handler functions - for instance, the one that
-     * handles incoming messages from usb does essentially this same pattern
-     * again for whatever gcodes it parses.
-     * */
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const messages::IncomingMessageFromHost& msg,
-                       InputIt tx_into, InputLimit tx_limit) -> InputIt {
-        auto parser = GCodeParser();
-        const auto* newline_at = std::find_if(
-            msg.buffer, msg.limit,
-            [](const auto& ch) { return ch == '\n' || ch == '\r'; });
-        if (newline_at == msg.limit) {
-            return tx_into;
-        }
-        // We're going to accumulate all the responses or errors we need into
-        // our tx buffer if we can, so let's make some temps we're free to
-        // modify.
-        const auto* current = msg.buffer;
-        InputIt current_tx_head = tx_into;
-        // As in run_once, we're going to use std::visit to invoke a set of
-        // member function overloads that also take other arguments, so we need
-        // a lambda that closes over the extra arguments and curries them into
-        // the member functions, as well as currying in the this pointer
-        auto visit_helper = [this, &current_tx_head, &tx_limit](
-                                auto gcode) -> std::pair<bool, InputIt> {
-            return this->visit_gcode(gcode, current_tx_head, tx_limit);
-        };
-        while (true) {
-            // Parse an incremental gcode
-            auto maybe_parsed = parser.parse_available(current, msg.limit);
-            current = maybe_parsed.second;
-            // Visit it; this may write stuff to the transmit buffer, send
-            // further messages, etc
-            auto handled = std::visit(visit_helper, maybe_parsed.first);
-            // Account for anything the handler might have written
-            current_tx_head = handled.second;
-            if (current_tx_head >= tx_limit) {
-                // Something bad has happened, we overran or are about to
-                // overrun our tx buffer, should let upstream know
-                current_tx_head = errors::write_into(
-                    tx_into, tx_limit, errors::ErrorCode::USB_TX_OVERRUN);
+    auto visit_message(std::monostate& msg, InputIt tx_into,
+                       InputLimit tx_limit) -> InputIt {
+        std::ignore = msg;
+        std::ignore = tx_into;
+        std::ignore = tx_limit;
+        return tx_into;
+    }
 
-                break;
-            }
+    // for this very basic first pass we just want to echo back any messages we
+    // receive from the host
+    template <typename InputIt, typename InputLimit>
+    requires std::forward_iterator<InputIt> &&
+        std::sized_sentinel_for<InputLimit, InputIt>
+    auto visit_message(platehotel::messages::Echo& msg, InputIt tx_into,
+                       InputLimit tx_limit) -> InputIt {
+        return msg.serialize(tx_into, tx_limit);
+    }
 
-            if ((!handled.first) || (current == msg.limit)) {
-                // parse done
-                break;
-            }
-        }
-        return current_tx_head;
+    // transmit the ack
+    template <typename InputIt, typename InputLimit>
+    requires std::forward_iterator<InputIt> &&
+        std::sized_sentinel_for<InputLimit, InputIt>
+    auto visit_message(platehotel::messages::Ack& msg, InputIt tx_into,
+                       InputLimit tx_limit) -> InputIt {
+        return msg.serialize(tx_into, tx_limit);
+    }
+
+    // transmit the ack_failed
+    template <typename InputIt, typename InputLimit>
+    requires std::forward_iterator<InputIt> &&
+        std::sized_sentinel_for<InputLimit, InputIt>
+    auto visit_message(platehotel::messages::AckFailed& msg, InputIt tx_into,
+                       InputLimit tx_limit) -> InputIt {
+        return msg.serialize(tx_into, tx_limit);
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const messages::ForceUSBDisconnect& response,
+    auto visit_message(const platehotel::messages::ForceUSBDisconnect& response,
                        InputIt tx_into, InputLimit tx_limit) -> InputIt {
-        static_cast<void>(tx_limit);
-        auto acknowledgement =
-            messages::AcknowledgePrevious{.responding_to_id = response.id};
+        std::ignore = tx_limit;
+        auto execute = platehotel::messages::ExecuteEnterBootloader(
+            response.message_ind(), response.responding_to_id());
         may_connect_latch = false;
         static_cast<void>(task_registry->send_to_address(
-            acknowledgement, response.return_address, TICKS_TO_WAIT_ON_SEND));
+            execute, response.disconnect_return_address(),
+            TICKS_TO_WAIT_ON_SEND));
         return tx_into;
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const messages::ErrorMessage& msg, InputIt tx_into,
-                       InputLimit tx_limit) -> InputIt {
-        return errors::write_into_async(tx_into, tx_limit, msg.code);
-    }
-
-    template <typename InputIt, typename InputLimit>
-    requires std::forward_iterator<InputIt> &&
-        std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const messages::DebugMessage& msg, InputIt tx_into,
-                       InputLimit tx_limit) -> InputIt {
-        return errors::write_into_async(
-            tx_into, tx_limit, errors::ErrorCode::DEBUG_MESSAGE, msg.message);
-    }
-
-    template <typename InputIt, typename InputLimit>
-    requires std::forward_iterator<InputIt> &&
-        std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const std::monostate& ignore, InputIt tx_into,
-                       InputLimit tx_limit) -> InputIt {
-        static_cast<void>(ignore);
-        static_cast<void>(tx_into);
-        static_cast<void>(tx_limit);
+    auto visit_message(platehotel::messages::WriteEEPromRequest& msg,
+                       InputIt tx_into, InputLimit tx_limit) -> InputIt {
+        std::ignore = msg;
+        std::ignore = tx_into;
+        std::ignore = tx_limit;
+        // TODO Add eeprom support
+        /*auto write_req = eeprom::message::WriteEepromMessage{
+            .message_index = msg.message_ind,
+            .memory_address = msg.data_address,
+            .length = msg.data_length};
+        std::copy_n(msg.data.begin(), msg.data_length, write_req.data.begin());
+        if (!task_registry->send(write_req, TICKS_TO_WAIT_ON_SEND)) {
+            auto nack = platehotel::messages::AckFailed{};
+            return visit_message(nack, tx_into, tx_limit);
+        } */
         return tx_into;
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const messages::AcknowledgePrevious& msg,
+    auto visit_message(platehotel::messages::ReadEEPromRequest& msg,
                        InputIt tx_into, InputLimit tx_limit) -> InputIt {
-        auto cache_entry =
-            ack_only_cache.remove_if_present(msg.responding_to_id);
-        return std::visit(
-            [tx_into, tx_limit, msg](auto cache_element) {
-                using T = std::decay_t<decltype(cache_element)>;
-                if constexpr (std::is_same_v<std::monostate, T>) {
-                    return errors::write_into(
-                        tx_into, tx_limit,
-                        errors::ErrorCode::BAD_MESSAGE_ACKNOWLEDGEMENT);
-                } else if (msg.with_error != errors::ErrorCode::NO_ERROR) {
-                    return errors::write_into(tx_into, tx_limit,
-                                              msg.with_error);
-                } else {
-                    return cache_element.write_response_into(tx_into, tx_limit);
-                }
-            },
-            cache_entry);
+        std::ignore = msg;
+        std::ignore = tx_into;
+        std::ignore = tx_limit;
+        // TODO Add eeprom support
+        /*auto read_req = eeprom::message::ReadEepromMessage{
+            .message_index = msg.message_ind,
+            .memory_address = msg.data_address,
+            .length = msg.data_length};
+        if (!task_registry->send(read_req, TICKS_TO_WAIT_ON_SEND)) {
+            auto nack = platehotel::messages::AckFailed{};
+            return visit_message(nack, tx_into, tx_limit);
+        }
+        */
+        return tx_into;
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const messages::GetSystemInfoResponse& response,
+    auto visit_message(platehotel::messages::ReadEEPromResponse& msg,
                        InputIt tx_into, InputLimit tx_limit) -> InputIt {
-        auto cache_entry =
-            get_system_info_cache.remove_if_present(response.responding_to_id);
-        return std::visit(
-            [tx_into, tx_limit, response](auto cache_element) {
-                using T = std::decay_t<decltype(cache_element)>;
-                if constexpr (std::is_same_v<std::monostate, T>) {
-                    return errors::write_into(
-                        tx_into, tx_limit,
-                        errors::ErrorCode::BAD_MESSAGE_ACKNOWLEDGEMENT);
-                } else {
-                    return cache_element.write_response_into(
-                        tx_into, tx_limit, response.serial_number,
-                        response.fw_version, response.hw_version);
-                }
-            },
-            cache_entry);
+        return msg.serialize(tx_into, tx_limit);
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_message(const messages::GetResetReasonResponse& response,
+    auto visit_message(platehotel::messages::GetResetReasonResponse& msg,
                        InputIt tx_into, InputLimit tx_limit) -> InputIt {
-        auto cache_entry =
-            get_reset_reason_cache.remove_if_present(response.responding_to_id);
-        return std::visit(
-            [tx_into, tx_limit, response](auto cache_element) {
-                using T = std::decay_t<decltype(cache_element)>;
-                if constexpr (std::is_same_v<std::monostate, T>) {
-                    return errors::write_into(
-                        tx_into, tx_limit,
-                        errors::ErrorCode::BAD_MESSAGE_ACKNOWLEDGEMENT);
-                } else {
-                    return cache_element.write_response_into(tx_into, tx_limit,
-                                                             response.reason);
-                }
-            },
-            cache_entry);
+        return msg.serialize(tx_into, tx_limit);
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_gcode(const std::monostate& ignore, InputIt tx_into,
-                     InputLimit tx_limit) -> std::pair<bool, InputIt> {
-        static_cast<void>(ignore);
-        static_cast<void>(tx_into);
-        static_cast<void>(tx_limit);
-        return std::make_pair(true, tx_into);
+    auto visit_message(platehotel::messages::EnterBootloader& msg,
+                       InputIt tx_into, InputLimit tx_limit) -> InputIt {
+        std::ignore = tx_limit;
+        static_cast<void>(
+            task_registry->send_to_address(msg, Queues::SystemAddress));
+        return tx_into;
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_gcode(const gcode::GetResetReason& gcode, InputIt tx_into,
-                     InputLimit tx_limit) -> std::pair<bool, InputIt> {
-        auto id = get_reset_reason_cache.add(gcode);
-        if (id == 0) {
-            return std::make_pair(
-                false, errors::write_into(tx_into, tx_limit,
-                                          errors::ErrorCode::GCODE_CACHE_FULL));
-        }
-        auto message = messages::GetResetReasonMessage{.id = id};
-
-        if (!task_registry->send(message, TICKS_TO_WAIT_ON_SEND)) {
-            auto wrote_to = errors::write_into(
-                tx_into, tx_limit, errors::ErrorCode::INTERNAL_QUEUE_FULL);
-            get_reset_reason_cache.remove_if_present(id);
-            return std::make_pair(false, wrote_to);
-        }
-        return std::make_pair(true, tx_into);
+    auto visit_message(platehotel::messages::GetResetReason& msg,
+                       InputIt tx_into, InputLimit tx_limit) -> InputIt {
+        std::ignore = tx_limit;
+        static_cast<void>(
+            task_registry->send_to_address(msg, Queues::SystemAddress));
+        return tx_into;
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_gcode(const gcode::GetSystemInfo& gcode, InputIt tx_into,
-                     InputLimit tx_limit) -> std::pair<bool, InputIt> {
-        auto id = get_system_info_cache.add(gcode);
-        if (id == 0) {
-            return std::make_pair(
-                false, errors::write_into(tx_into, tx_limit,
-                                          errors::ErrorCode::GCODE_CACHE_FULL));
-        }
-        auto message = messages::GetSystemInfoMessage{.id = id};
-        if (!task_registry->send(message, TICKS_TO_WAIT_ON_SEND)) {
-            auto wrote_to = errors::write_into(
-                tx_into, tx_limit, errors::ErrorCode::INTERNAL_QUEUE_FULL);
-            get_system_info_cache.remove_if_present(id);
-            return std::make_pair(false, wrote_to);
-        }
-        return std::make_pair(true, tx_into);
+    auto visit_message(platehotel::messages::SetSerialNumber& msg,
+                       InputIt tx_into, InputLimit tx_limit) -> InputIt {
+        std::ignore = tx_limit;
+        static_cast<void>(
+            task_registry->send_to_address(msg, Queues::SystemAddress));
+        return tx_into;
     }
 
     template <typename InputIt, typename InputLimit>
     requires std::forward_iterator<InputIt> &&
         std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_gcode(const gcode::SetSerialNumber& gcode, InputIt tx_into,
-                     InputLimit tx_limit) -> std::pair<bool, InputIt> {
-        auto id = ack_only_cache.add(gcode);
-        if (id == 0) {
-            return std::make_pair(
-                false, errors::write_into(tx_into, tx_limit,
-                                          errors::ErrorCode::GCODE_CACHE_FULL));
-        }
-        auto message = messages::SetSerialNumberMessage{
-            .id = id, .serial_number = gcode.value};
-        if (!task_registry->send(message, TICKS_TO_WAIT_ON_SEND)) {
-            auto wrote_to = errors::write_into(
-                tx_into, tx_limit, errors::ErrorCode::INTERNAL_QUEUE_FULL);
-            ack_only_cache.remove_if_present(id);
-            return std::make_pair(false, wrote_to);
-        }
-        return std::make_pair(true, tx_into);
-    }
-
-    template <typename InputIt, typename InputLimit>
-    requires std::forward_iterator<InputIt> &&
-        std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_gcode(const gcode::EnterBootloader& gcode, InputIt tx_into,
-                     InputLimit tx_limit) -> std::pair<bool, InputIt> {
-        auto id = ack_only_cache.add(gcode);
-        if (id == 0) {
-            return std::make_pair(
-                false, errors::write_into(tx_into, tx_limit,
-                                          errors::ErrorCode::GCODE_CACHE_FULL));
-        }
-        auto message = messages::EnterBootloaderMessage{.id = id};
-        if (!task_registry->send(message, TICKS_TO_WAIT_ON_SEND)) {
-            auto wrote_to = errors::write_into(
-                tx_into, tx_limit, errors::ErrorCode::INTERNAL_QUEUE_FULL);
-            ack_only_cache.remove_if_present(id);
-            return std::make_pair(false, wrote_to);
-        }
-        return std::make_pair(true, tx_into);
-    }
-
-    // Our error handler just writes an error and bails
-    template <typename InputIt, typename InputLimit>
-    requires std::forward_iterator<InputIt> &&
-        std::sized_sentinel_for<InputLimit, InputIt>
-    auto visit_gcode(const GCodeParser::ParseError& _ignore, InputIt tx_into,
-                     InputLimit tx_limit) -> std::pair<bool, InputIt> {
-        static_cast<void>(_ignore);
-        return std::make_pair(
-            false, errors::write_into(tx_into, tx_limit,
-                                      errors::ErrorCode::UNHANDLED_GCODE));
+    auto visit_message(platehotel::messages::DeviceInfoRequest& msg,
+                       InputIt tx_into, InputLimit tx_limit) -> InputIt {
+        std::ignore = tx_limit;
+        static_cast<void>(
+            task_registry->send_to_address(msg, Queues::SystemAddress));
+        return tx_into;
     }
 
     Queue& message_queue;
     Aggregator* task_registry;
-    AckOnlyCache ack_only_cache;
-    GetSystemInfoCache get_system_info_cache;
-    GetResetReasonCache get_reset_reason_cache;
     bool may_connect_latch = true;
 };
 
-};  // namespace host_comms_task
+}  // namespace host_comms_task
