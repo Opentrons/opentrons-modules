@@ -12,11 +12,11 @@ namespace tasks {
 template <template <class> class QueueImpl>
 struct Tasks {
     // Message queue for host comms
-    using HostCommsQueue = QueueImpl<messages::HostCommsMessage>;
+    using HostCommsQueue = QueueImpl<platehotel::messages::HostCommTaskMessage>;
     // Message queue for system task
-    using SystemQueue = QueueImpl<messages::SystemMessage>;
+    using SystemQueue = QueueImpl<platehotel::messages::SystemTaskMessage>;
     // Message queue for UI task
-    using UIQueue = QueueImpl<messages::UIMessage>;
+    using UIQueue = QueueImpl<platehotel::messages::UITaskMessage>;
 
     // Central aggregator
     using QueueAggregator =
