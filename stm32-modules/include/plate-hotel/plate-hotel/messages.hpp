@@ -184,7 +184,7 @@ struct EnterBootloader
 
 struct ExecuteEnterBootloader
     : BinaryFormatMessage<
-          platehotel::ids::BinaryMessageId::enter_bootloader_request> {
+          platehotel::ids::BinaryMessageId::execute_enter_bootloader> {
     ExecuteEnterBootloader(uint32_t msg_ind, uint32_t resp_id)
         : BinaryFormatMessage(msg_ind) {
         response_id = resp_id;
