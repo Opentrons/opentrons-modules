@@ -12,14 +12,17 @@ enum class BinaryMessageId : uint16_t {
     device_info_request = 0x3,
     device_info_response = 0x4,
     enter_bootloader_request = 0x5,
-    force_usb_disconnect = 0x6,
-    enter_bootloader_response = 0x7,
-    write_eeprom_request = 0x8,
-    read_eeprom_request = 0x9,
-    read_eeprom_response = 0xA,
-    get_reset_reason = 0xB,
-    get_reset_reason_response = 0xC,
-    set_serial_number = 0xD,
+    enter_bootloader_response = 0x6,
+    force_usb_disconnect = 0x7,
+    get_reset_reason = 0x8,
+    get_reset_reason_response = 0x9,
+    set_serial_number = 0xA,
+
+    // EEPROM start with 100
+    write_eeprom_request = 0x100,
+    read_eeprom_request = 0x101,
+    read_eeprom_response = 0x102,
+
 };
 
 }  // namespace platehotel::ids
