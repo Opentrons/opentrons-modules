@@ -16,9 +16,7 @@ enum class ErrorCode : uint16_t {
     NO_ERROR = 0,
     USB_TX_OVERRUN = 1,
     INTERNAL_QUEUE_FULL = 2,
-    UNHANDLED_GCODE = 3,
-    GCODE_CACHE_FULL = 4,
-    BAD_MESSAGE_ACKNOWLEDGEMENT = 5,
+    BAD_MESSAGE_ACKNOWLEDGEMENT = 3,
     TASK_NOT_READY = 7,
     DEBUG_MESSAGE = 8,
     // 3xx - System General

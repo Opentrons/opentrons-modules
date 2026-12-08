@@ -26,7 +26,7 @@ concept SystemExecutionPolicy = requires(Policy& p) {
         } -> std::same_as<std::array<char, SYSTEM_WIDE_SERIAL_NUMBER_LENGTH>>;
 };
 
-using Message = messages::SystemMessage;
+using Message = platehotel::messages::SystemTaskMessage;
 
 template <template <class> class QueueImpl>
 requires MessageQueue<QueueImpl<Message>, Message>
@@ -43,8 +43,8 @@ class SystemTask {
 
   public:
     explicit SystemTask(Queue& q, Aggregator* aggregator = nullptr)
-        : _message_queue(q),
-          _task_registry(aggregator),
+        : message_queue(q),
+          task_registry(aggregator),
           // NOLINTNEXTLINE(readability-redundant-member-init)
           _prep_cache() {}
     SystemTask(const SystemTask& other) = delete;
@@ -54,13 +54,13 @@ class SystemTask {
     ~SystemTask() = default;
 
     auto provide_aggregator(Aggregator* aggregator) {
-        _task_registry = aggregator;
+        task_registry = aggregator;
     }
 
     template <SystemExecutionPolicy Policy>
     auto run_once(Policy& policy) -> void {
         auto message = Message(std::monostate());
-        _message_queue.recv(&message);
+        message_queue.recv(&message);
 
         if (!_initialized) {
             policy.initialize();
@@ -81,65 +81,57 @@ class SystemTask {
     }
 
     template <SystemExecutionPolicy Policy>
-    auto visit_message(const messages::GetSystemInfoMessage& message,
+    auto visit_message(const platehotel::messages::DeviceInfoRequest& message,
                        Policy& policy) {
-        auto response = messages::GetSystemInfoResponse{
-            .responding_to_id = message.id,
-            .serial_number = policy.get_serial_number(),
-            .fw_version = version::fw_version(),
-            .hw_version = version::hw_version()};
-        static_cast<void>(_task_registry->send(response));
+        auto response = platehotel::messages::DeviceInfoResponse(
+            message.message_ind(), policy.get_serial_number(),
+            version::fw_version(), version::hw_version());
+        static_cast<void>(
+            task_registry->send_to_address(response, Queues::HostCommsAddress));
     }
 
     template <SystemExecutionPolicy Policy>
-    auto visit_message(const messages::GetResetReasonMessage& msg,
+    auto visit_message(const platehotel::messages::GetResetReason& msg,
                        Policy& policy) -> void {
         auto reason = policy.last_reset_reason();
 
-        auto response = messages::GetResetReasonResponse{
-            .responding_to_id = msg.id, .reason = reason};
+        auto response = platehotel::messages::GetResetReasonResponse(
+            msg.message_ind(), reason);
         static_cast<void>(
-            _task_registry->send(response, Queues::HostCommsAddress));
+            task_registry->send_to_address(response, Queues::HostCommsAddress));
     }
 
     template <SystemExecutionPolicy Policy>
-    auto visit_message(const messages::SetSerialNumberMessage& message,
+    auto visit_message(const platehotel::messages::SetSerialNumber& message,
                        Policy& policy) {
-        auto response =
-            messages::AcknowledgePrevious{.responding_to_id = message.id};
-        response.with_error = policy.set_serial_number(message.serial_number);
-        static_cast<void>(_task_registry->send_to_address(
-            response, Queues::HostCommsAddress));
+        auto response = platehotel::messages::Ack(message.message_ind());
+        policy.set_serial_number(message.serial_number());
+        static_cast<void>(
+            task_registry->send_to_address(response, Queues::HostCommsAddress));
     }
 
     template <SystemExecutionPolicy Policy>
-    auto visit_message(const messages::EnterBootloaderMessage& message,
+    auto visit_message(const platehotel::messages::EnterBootloader& message,
                        Policy& policy) {
         // Must disconnect USB before restarting
         auto id = _prep_cache.add(0);
-        auto usb_msg = messages::ForceUSBDisconnect{
-            .id = id, .return_address = MY_ADDRESS};
-        if (!_task_registry->send_to_address(usb_msg,
-                                             Queues::HostCommsAddress)) {
+        auto usb_msg = platehotel::messages::ForceUSBDisconnect(
+            message.message_ind(), MY_ADDRESS, id);
+        if (!task_registry->send_to_address(usb_msg,
+                                            Queues::HostCommsAddress)) {
             _prep_cache.remove_if_present(id);
         }
 
         if (_prep_cache.empty()) {
-            // Couldn't send any messages? Enter bootloader anyways
             policy.enter_bootloader();
         }
-
-        auto response =
-            messages::AcknowledgePrevious{.responding_to_id = message.id};
-        static_cast<void>(_task_registry->send_to_address(
-            response, Queues::HostCommsAddress));
     }
 
-    // Any Ack messages should be in response to bootloader prep messages
     template <SystemExecutionPolicy Policy>
-    auto visit_message(const messages::AcknowledgePrevious& message,
-                       Policy& policy) {
-        auto res = _prep_cache.remove_if_present(message.responding_to_id);
+    auto visit_message(
+        const platehotel::messages::ExecuteEnterBootloader& message,
+        Policy& policy) {
+        auto res = _prep_cache.remove_if_present(message.message_ind());
         if (std::holds_alternative<std::monostate>(res)) {
             // We have no record of this id - ignore it
             return;
@@ -150,8 +142,8 @@ class SystemTask {
         }
     }
 
-    Queue& _message_queue;
-    Aggregator* _task_registry;
+    Queue& message_queue;
+    Aggregator* task_registry;
     BootloaderPrepCache _prep_cache;
     bool _initialized{false};
 };

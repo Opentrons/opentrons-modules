@@ -22,7 +22,7 @@ static constexpr uint32_t UPDATE_PERIOD_MS = 10;
 // Time to blink heartbeat LED
 static constexpr uint32_t HB_UPDATE_PERIOD_MS = 500U / UPDATE_PERIOD_MS;
 
-using Message = messages::UIMessage;
+using Message = platehotel::messages::UITaskMessage;
 
 template <template <class> class QueueImpl>
 requires MessageQueue<QueueImpl<Message>, Message>

@@ -6,7 +6,7 @@
 
 SCENARIO("testing error writing") {
     GIVEN("an error code and a buffer to write into") {
-        auto error_code = errors::ErrorCode::BAD_MESSAGE_ACKNOWLEDGEMENT;
+        auto error_code = errors::ErrorCode::USB_TX_OVERRUN;
         auto buffer = std::string(64, ' ');
 
         WHEN("writing as a sync error") {
