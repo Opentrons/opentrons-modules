@@ -39,7 +39,6 @@ enum class Notifications : uint8_t {
     INCOMING_MESSAGE = 1,
 };
 
-
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static tasks::FirmwareTasks::HostCommsQueue
     // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)

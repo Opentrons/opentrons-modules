@@ -17,6 +17,8 @@ enum class ErrorCode : uint16_t {
     USB_TX_OVERRUN = 1,
     INTERNAL_QUEUE_FULL = 2,
     BAD_MESSAGE_ACKNOWLEDGEMENT = 3,
+    TASK_NOT_READY = 7,
+    DEBUG_MESSAGE = 8,
     // 3xx - System General
     SYSTEM_SERIAL_NUMBER_INVALID = 301,
     SYSTEM_SERIAL_NUMBER_HAL_ERROR = 302,
