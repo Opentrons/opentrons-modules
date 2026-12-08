@@ -81,7 +81,8 @@
                 "heater-shaker",
                 "tempdeck-gen3",
                 "flex-stacker",
-                "vacuum-module"
+                "vacuum-module",
+                "plate-hotel"
             ]
         },
         {
@@ -117,6 +118,26 @@
             "jobs": 4,
             "targets": [
                 "reference-module-debug"
+            ]
+        },
+        {
+            "name": "plate-hotel-binary",
+            "displayName": "plate-hotel binary",
+            "description": "Build the plate-hotel cross binary",
+            "configurePreset": "stm32-cross",
+            "jobs": 4,
+            "targets": [
+                "plate-hotel"
+            ]
+        },
+        {
+            "name": "plate-hotel-debug",
+            "displayName": "plate-hotel debug",
+            "description": "Build the plate-hotel cross debug",
+            "configurePreset": "stm32-cross",
+            "jobs": 4,
+            "targets": [
+                "plate-hotel-debug"
             ]
         },
         {
@@ -231,7 +252,8 @@
                 "thermocycler-gen2-lint",
                 "tempdeck-gen3-lint",
                 "flex-stacker-lint",
-                "vacuum-module-lint"
+                "vacuum-module-lint",
+                "plate-hotel-lint"
             ]
         },
         {
@@ -247,7 +269,8 @@
                 "thermocycler-gen2-format",
                 "tempdeck-gen3-format",
                 "flex-stacker-format",
-                "vacuum-module-format"
+                "vacuum-module-format",
+                "plate-hotel-format"
             ]
         },
         {
@@ -263,7 +286,8 @@
                 "thermocycler-gen2-format",
                 "tempdeck-gen3-format",
                 "flex-stacker-format",
-                "vacuum-module-format"
+                "vacuum-module-format",
+                "plate-hotel-format"
             ]
         },
         {
@@ -278,7 +302,8 @@
                 "thermocycler-gen2-simulator",
                 "tempdeck-gen3-simulator",
                 "flex-stacker-simulator",
-                "vacuum-module-simulator"
+                "vacuum-module-simulator",
+                "plate-hotel-simulator"
             ]
         },
         {
@@ -292,7 +317,8 @@
                 "heater-shaker-simulator",
                 "thermocycler-gen2-simulator",
                 "tempdeck-gen3-simulator",
-                "vacuum-module-simulator"
+                "vacuum-module-simulator",
+                "plate-hotel-simulator"
             ]
         },
         {
@@ -308,7 +334,8 @@
                 "thermocycler-gen2-build-and-test",
                 "tempdeck-gen3-build-and-test",
                 "flex-stacker-build-and-test",
-                "vacuum-module-build-and-test"
+                "vacuum-module-build-and-test",
+                "plate-hotel-build-and-test"
             ]
         },
         {
@@ -319,6 +346,16 @@
             "jobs": 4,
             "targets": [
                 "reference-module-build-and-test"
+            ]
+        },
+        {
+            "name": "plate-hotel-tests",
+            "displayName": "tests",
+            "description": "Runs build-and-test target for plate-hotel",
+            "configurePreset": "stm32-host",
+            "jobs": 4,
+            "targets": [
+                "plate-hotel-build-and-test"
             ]
         },
         {
