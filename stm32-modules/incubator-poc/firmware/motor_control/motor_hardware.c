@@ -46,17 +46,11 @@ typedef struct stepper_hardware_struct {
     IRQn_Type limit_switch_plus_it;
 } stepper_hardware_t;
 
-typedef struct platform_sensor_struct {
-    PinConfig x_minus;
-    PinConfig x_plus;
-} platform_sensor_t;
-
 typedef struct motor_hardware_struct {
     bool initialized;
     stepper_hardware_t motor_x;
     stepper_hardware_t motor_z;
     stepper_hardware_t motor_l;
-    platform_sensor_t platform_sensors;
     PinConfig estop;
 } motor_hardware_t;
 
@@ -98,10 +92,6 @@ static motor_hardware_t _motor_hardware = {
         .ebrake = {0},
         .limit_switch_minus_it = EXTI9_5_IRQn,
         .limit_switch_plus_it = 0,
-    },
-    .platform_sensors = {
-        .x_minus = {PLAT_SENSE_MINUS_PORT, PLAT_SENSE_MINUS_PIN, GPIO_PIN_SET},
-        .x_plus = {PLAT_SENSE_PLUS_PORT, PLAT_SENSE_PLUS_PIN, GPIO_PIN_SET},
     },
     .estop = {N_ESTOP_PORT, N_ESTOP_PIN, GPIO_PIN_RESET},
 };
@@ -159,13 +149,6 @@ void motor_hardware_gpio_init(void){
     init.Mode = GPIO_MODE_INPUT;
     init.Pull = GPIO_NOPULL;
     init.Speed = GPIO_SPEED_FREQ_LOW;
-
-    // Platform sensors
-    init.Pin = PLAT_SENSE_PLUS_PIN;
-    HAL_GPIO_Init(PLAT_SENSE_PLUS_PORT, &init);
-
-    init.Pin = PLAT_SENSE_MINUS_PIN;
-    HAL_GPIO_Init(PLAT_SENSE_MINUS_PORT, &init);
 
     /*Configure GPIO pins : INPUTs IRQ */
     init.Mode = GPIO_MODE_IT_FALLING;
@@ -434,17 +417,6 @@ bool hw_read_limit_switch(MotorID motor_id, bool direction) {
         return HAL_GPIO_ReadPin(motor.limit_switch_minus.port,
                                 motor.limit_switch_minus.pin) ==
            motor.limit_switch_minus.active_setting;
-}
-
-bool hw_read_platform_sensor(bool direction) {
-    if (direction) {
-        return HAL_GPIO_ReadPin(_motor_hardware.platform_sensors.x_plus.port,
-                            _motor_hardware.platform_sensors.x_plus.pin) ==
-           _motor_hardware.platform_sensors.x_plus.active_setting;
-    }
-    return HAL_GPIO_ReadPin(_motor_hardware.platform_sensors.x_minus.port,
-                            _motor_hardware.platform_sensors.x_minus.pin) ==
-       _motor_hardware.platform_sensors.x_minus.active_setting;
 }
 
 bool hw_read_estop(void) {

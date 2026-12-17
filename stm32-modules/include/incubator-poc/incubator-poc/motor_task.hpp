@@ -35,42 +35,43 @@ using Move = motor_interrupt_controller::Move;
 using Error = errors::ErrorCode;
 
 struct Defaults {
+    // R Motor  
     struct X {
         static constexpr float SPEED = 200.0;
         static constexpr float ACCELERATION = 1500.0;
         static constexpr float SPEED_DISCONT = 40.0;
 
         static constexpr float MM_PER_REV =
-            lms::LeadScrewConfig::mm_per_rev(9.7536, 1.0);
+            lms::BeltConfig::mm_per_rev(14.4);
         static constexpr float STEPS_PER_REV = 200;
-        static constexpr float MICROSTEP = 16;
+        static constexpr float MICROSTEP = 32;
 
         // switch-to-switch: 192.5 mm - 5.0 mm offset
         static constexpr float FAST_HOME_DISTANCE = 187.5;
     };
-
+    // Z MOTOR
     struct Z {
         static constexpr float SPEED = 150.0;
         static constexpr float ACCELERATION = 500.0;
         static constexpr float SPEED_DISCONT = 25.0;
 
         static constexpr float MM_PER_REV =
-            lms::LeadScrewConfig::mm_per_rev(9.7536, 1.0);
+            lms::BeltConfig::mm_per_rev(12.8);
         static constexpr float STEPS_PER_REV = 200;
-        static constexpr float MICROSTEP = 16;
+        static constexpr float MICROSTEP = 32;
 
         // switch-to-switch: 136.0 mm - 5.0 mm offset
         static constexpr float FAST_HOME_DISTANCE = 131.0;
     };
-
+    // THETA MOTOR
     struct L {
         static constexpr float SPEED = 100.0;
         static constexpr float ACCELERATION = 500.0;
         static constexpr float SPEED_DISCONT = 100.0;
 
         static constexpr float MM_PER_REV =
-            lms::GearBoxConfig::mm_per_rev(30, 30.0 / 16.0);
-        static constexpr float STEPS_PER_REV = 200;
+            lms::GearBoxConfig::mm_per_rev(30, 100.0 / 20.0);
+        static constexpr float STEPS_PER_REV = 1000;
         static constexpr float MICROSTEP = 16;
     };
 };
@@ -345,17 +346,6 @@ class MotorTask {
             .l_held_triggered =
                 policy.check_limit_switch(MotorID::MOTOR_L, false),
         };
-        static_cast<void>(_task_registry->send_to_address(
-            response, Queues::HostCommsAddress));
-    }
-
-    template <MotorControlPolicy Policy>
-    auto visit_message(const messages::GetPlatformSensorsMessage& m,
-                       Policy& policy) -> void {
-        auto response = messages::GetPlatformSensorsResponse{
-            .responding_to_id = m.id,
-            .extend_presence = policy.check_platform_sensor(true),
-            .retract_presence = policy.check_platform_sensor(false)};
         static_cast<void>(_task_registry->send_to_address(
             response, Queues::HostCommsAddress));
     }

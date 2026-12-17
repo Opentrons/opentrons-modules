@@ -24,7 +24,6 @@ void hw_enable_lim_switch_irq(MotorID motor_id, bool direction);
 void hw_disable_lim_switch_irq(MotorID motor_id, bool direction);
 bool hw_read_limit_switch(MotorID motor_id, bool direction);
 void hw_set_diag0_irq(bool enable);
-bool hw_read_platform_sensor(bool direction);
 bool hw_read_estop(void);
 bool hw_read_diag0(void);
 bool hw_is_diag0_pin(uint16_t pin);
@@ -76,13 +75,6 @@ bool hw_is_estop_pin(uint16_t pin);
 #define X_MINUS_LIMIT_PORT (GPIOA)
 #define X_PLUS_LIMIT_PIN (GPIO_PIN_2)
 #define X_PLUS_LIMIT_PORT (GPIOA)
-
-/** Platform Sensor **/
-/* + (PC6) and - (PD2) */
-#define PLAT_SENSE_PLUS_PIN (GPIO_PIN_6)
-#define PLAT_SENSE_PLUS_PORT (GPIOC)
-#define PLAT_SENSE_MINUS_PIN (GPIO_PIN_2)
-#define PLAT_SENSE_MINUS_PORT (GPIOD)
 
 /******************* Motor L *******************/
 

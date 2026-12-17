@@ -265,16 +265,6 @@ struct GetInstalledResponse {
     bool installed;
 };
 
-struct GetPlatformSensorsMessage {
-    uint32_t id;
-};
-
-struct GetPlatformSensorsResponse {
-    uint32_t responding_to_id;
-    bool extend_presence;   // Sensor located on the positive end of X axis
-    bool retract_presence;  // Sensor located on the negative end of X axis
-};
-
 struct HomeMotorMessage {
     uint32_t id;
     MotorID motor_id;
@@ -306,9 +296,8 @@ using HostCommsMessage =
                    ErrorMessage, AcknowledgePrevious, GetSystemInfoResponse,
                    GetTMCRegisterResponse, GetLimitSwitchesResponses,
                    GetMoveParamsResponse, GetMotorStallGuardResponse,
-                   GetDoorClosedResponse, GetPlatformSensorsResponse,
-                   GetEstopResponse, GetResetReasonResponse,
-                   GetInstalledResponse>;
+                   GetDoorClosedResponse, GetEstopResponse,
+                   GetResetReasonResponse, GetInstalledResponse>;
 
 using SystemMessage =
     ::std::variant<std::monostate, AcknowledgePrevious, GetSystemInfoMessage,
@@ -330,6 +319,6 @@ using MotorMessage =
                    MoveCompleteMessage, GetLimitSwitchesMessage,
                    MoveMotorInMmMessage, SetMicrostepsMessage,
                    GetMoveParamsMessage, SetDiag0IRQMessage, HomeMotorMessage,
-                   GetPlatformSensorsMessage, GetEstopMessage>;
+                   GetEstopMessage>;
 
 };  // namespace messages
