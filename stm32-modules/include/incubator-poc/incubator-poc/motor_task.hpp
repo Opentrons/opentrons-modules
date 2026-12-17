@@ -37,41 +37,41 @@ using Error = errors::ErrorCode;
 struct Defaults {
     // R Motor  
     struct X {
-        static constexpr float SPEED = 200.0;
-        static constexpr float ACCELERATION = 1500.0;
+        static constexpr float SPEED = 20.0;
+        static constexpr float ACCELERATION = 500.0;
         static constexpr float SPEED_DISCONT = 40.0;
 
         static constexpr float MM_PER_REV =
-            lms::BeltConfig::mm_per_rev(14.4);
+            lms::GearBoxConfig::mm_per_rev(12.8, 1.0);
         static constexpr float STEPS_PER_REV = 200;
-        static constexpr float MICROSTEP = 32;
+        static constexpr float MICROSTEP = 16;
 
         // switch-to-switch: 192.5 mm - 5.0 mm offset
         static constexpr float FAST_HOME_DISTANCE = 187.5;
     };
     // Z MOTOR
     struct Z {
-        static constexpr float SPEED = 150.0;
-        static constexpr float ACCELERATION = 500.0;
+        static constexpr float SPEED = 20.0;
+        static constexpr float ACCELERATION = 200.0;
         static constexpr float SPEED_DISCONT = 25.0;
 
         static constexpr float MM_PER_REV =
-            lms::BeltConfig::mm_per_rev(12.8);
+            lms::GearBoxConfig::mm_per_rev(12.8*1000, 1000.0);
         static constexpr float STEPS_PER_REV = 200;
-        static constexpr float MICROSTEP = 32;
+        static constexpr float MICROSTEP = 16;
 
         // switch-to-switch: 136.0 mm - 5.0 mm offset
         static constexpr float FAST_HOME_DISTANCE = 131.0;
     };
     // THETA MOTOR
     struct L {
-        static constexpr float SPEED = 100.0;
-        static constexpr float ACCELERATION = 500.0;
+        static constexpr float SPEED = 10.0;
+        static constexpr float ACCELERATION = 200.0;
         static constexpr float SPEED_DISCONT = 100.0;
 
         static constexpr float MM_PER_REV =
-            lms::GearBoxConfig::mm_per_rev(30, 100.0 / 20.0);
-        static constexpr float STEPS_PER_REV = 1000;
+            lms::CarouselConfig::mm_per_rev(100.0 / 20.0);
+        static constexpr float STEPS_PER_REV = 200;
         static constexpr float MICROSTEP = 16;
     };
 };
