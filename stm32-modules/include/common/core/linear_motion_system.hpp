@@ -24,6 +24,10 @@ struct GearBoxConfig {
         return static_cast<float>((gear_diameter * std::numbers::pi) /
                                   gear_reduction_ratio);
     }
+struct CarouselConfig {
+    static constexpr auto mm_per_rev(float rotation_ratio) -> float {
+        return static_cast<float>(1.0 / rotation_ratio);
+    }
 };
 
 struct LinearMotionSystemConfig {
