@@ -37,9 +37,9 @@ using Error = errors::ErrorCode;
 struct Defaults {
     // R Motor  
     struct X {
-        static constexpr float SPEED = 20.0;
-        static constexpr float ACCELERATION = 500.0;
-        static constexpr float SPEED_DISCONT = 40.0;
+        static constexpr float SPEED = 195.0;
+        static constexpr float ACCELERATION = 400.0;
+        static constexpr float SPEED_DISCONT = 10.0;
 
         static constexpr float MM_PER_REV =
             lms::GearBoxConfig::mm_per_rev(12.8, 1.0);
@@ -51,9 +51,9 @@ struct Defaults {
     };
     // Z MOTOR
     struct Z {
-        static constexpr float SPEED = 20.0;
+        static constexpr float SPEED = 150.0;
         static constexpr float ACCELERATION = 200.0;
-        static constexpr float SPEED_DISCONT = 25.0;
+        static constexpr float SPEED_DISCONT = 10.0;
 
         static constexpr float MM_PER_REV =
             lms::GearBoxConfig::mm_per_rev(12.8*1000, 1000.0);
@@ -65,12 +65,12 @@ struct Defaults {
     };
     // THETA MOTOR
     struct L {
-        static constexpr float SPEED = 10.0;
-        static constexpr float ACCELERATION = 200.0;
-        static constexpr float SPEED_DISCONT = 100.0;
+        static constexpr float SPEED = 1;
+        static constexpr float ACCELERATION = 1;
+        static constexpr float SPEED_DISCONT = 1;
 
         static constexpr float MM_PER_REV =
-            lms::CarouselConfig::mm_per_rev(100.0 / 20.0);
+            lms::CarouselConfig::mm_per_rev(10);
         static constexpr float STEPS_PER_REV = 200;
         static constexpr float MICROSTEP = 16;
     };
