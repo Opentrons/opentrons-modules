@@ -7,7 +7,7 @@
 
 #include "firmware/system_hardware.h"
 #include "firmware/system_serial_number.h"
-#include "flex-stacker/errors.hpp"
+#include "incubator-poc/errors.hpp"
 
 // NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 auto SystemPolicy::enter_bootloader() -> void {

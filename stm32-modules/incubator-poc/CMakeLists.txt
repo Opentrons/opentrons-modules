@@ -1,7 +1,7 @@
-#FLEX Stacker
+# Incubator POC
 
 # This variable defines the name of the target for this subfolder.
-set(TARGET_MODULE_NAME "flex-stacker")
+set(TARGET_MODULE_NAME "incubator-poc")
 
 add_subdirectory(src)
 

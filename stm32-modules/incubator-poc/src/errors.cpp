@@ -1,4 +1,4 @@
-#include "flex-stacker/errors.hpp"
+#include "incubator-poc/errors.hpp"
 
 using namespace errors;
 
@@ -20,9 +20,6 @@ const char* const SYSTEM_EEPROM_ERROR =
     "ERR303:system:EEPROM communication error";
 const char* const SYSTEM_SET_STATUSBAR_COLOR_ERROR =
     "ERR304:system:STATUSBAR communication error";
-
-const char* const TMF8820_COMM_ERROR = "ERR801:TMF8820 Comm error";
-const char* const TMF8820_MEASURE_ERROR = "ERR802:TMF8820 Measure error";
 
 const char* const TMC2160_READ_ERROR = "ERR901:TMC2160 driver read error";
 const char* const TMC2160_WRITE_ERROR = "ERR902:TMC2160 driver write error";
@@ -62,8 +59,6 @@ auto errors::errorstring(ErrorCode code) -> const char* {
         HANDLE_CASE(SYSTEM_SERIAL_NUMBER_HAL_ERROR);
         HANDLE_CASE(SYSTEM_EEPROM_ERROR);
         HANDLE_CASE(SYSTEM_SET_STATUSBAR_COLOR_ERROR);
-        HANDLE_CASE(TMF8820_COMM_ERROR);
-        HANDLE_CASE(TMF8820_MEASURE_ERROR);
         HANDLE_CASE(TMC2160_READ_ERROR);
         HANDLE_CASE(TMC2160_WRITE_ERROR);
         HANDLE_CASE(TMC2160_INVALID_ADDRESS);

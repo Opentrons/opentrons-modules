@@ -9,9 +9,9 @@
 #include "firmware/firmware_tasks.hpp"
 #include "firmware/freertos_message_queue.hpp"
 #include "firmware/usb_hardware.h"
-#include "flex-stacker/host_comms_task.hpp"
-#include "flex-stacker/messages.hpp"
 #include "hal/double_buffer.hpp"
+#include "incubator-poc/host_comms_task.hpp"
+#include "incubator-poc/messages.hpp"
 #include "task.h"
 
 /** Sadly this must be manually duplicated from usbd_cdc.h */

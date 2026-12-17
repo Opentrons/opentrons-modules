@@ -2,7 +2,7 @@
 #include <cstring>
 
 #include "catch2/catch.hpp"
-#include "flex-stacker/errors.hpp"
+#include "incubator-poc/errors.hpp"
 
 SCENARIO("testing error writing") {
     GIVEN("an error code and a buffer to write into") {

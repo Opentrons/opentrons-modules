@@ -32,8 +32,8 @@
 #define USBD_PID                      0xEF24
 #define USBD_LANGID_STRING            0x0409  /* Replace '0xbbb' with your device language ID */
 #define USBD_MANUFACTURER_STRING      "Opentrons" /* Add your manufacturer string */
-#define USBD_PRODUCT_HS_STRING        "Stacker HS" /* Add your product High Speed string */
-#define USBD_PRODUCT_FS_STRING        "Stacker FS" /* Add your product Full Speed string */
+#define USBD_PRODUCT_HS_STRING        "Incubator HS" /* Add your product High Speed string */
+#define USBD_PRODUCT_FS_STRING        "Incubator FS" /* Add your product Full Speed string */
 #define USBD_CONFIGURATION_HS_STRING  "Serial Config HS" /* Add your configuration High Speed string */
 #define USBD_INTERFACE_HS_STRING      "Serial Interface HS" /* Add your Interface High Speed string */
 #define USBD_CONFIGURATION_FS_STRING  "Serial Config FS" /* Add your configuration Full Speed string */

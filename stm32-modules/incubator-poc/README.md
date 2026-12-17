@@ -1,28 +1,28 @@
-# Flex-Stacker Firmware
+# Incubator POC Firmware
 
-This directory has the code for the Flex-Stacker.
+This directory has the code for the Incubator POC.
 
 ## Relevant build system targets
 
 ### Cross-build
 When cross-compiling the firmware (using the `stm32-cross` cmake preset, running `cmake --build ./build-stm32-cross`), you can
-- Build the firmware: `cmake --build ./build-stm32-cross --target flex-stacker`
-- Build the firmware, connect to a debugger, and upload it: `cmake --build ./build-stm32-cross --target flex-stacker-debug`
-- Lint the firmware: `cmake --build ./build-stm32-cross --target flex-stacker-lint`
-- Format the firmware: `cmake --build ./build-stm32-cross --target flex-stacker-format`
-- Flash the firmware to a board: `cmake --build ./build-stm32-cross --target flex-stacker-flash`
-- Flash the firmware __and__ the startup application to a board: `cmake --build ./build-stm32-cross --target flex-stacker-image-flash`
-- Builds flex-stacker-image.hex, suitable for use with stm's programmer: `cmake --build ./build-stm32-cross --target flex-stacker-image-hex`
-- Builds flex-stacker-image.bin, suitable for some other programmers: `cmake --build ./build-stm32-cross --target flex-stacker-image-bin`
-- Build the startup app, which is also packaged into the image files: `cmake --build ./build-stm32-cross --target flex-stacker-startup`
-- Delete all of the contents on a flex-stacker MCU, and wipe any memory protection: `cmake --build ./build-stm32-cross --target flex-stacker-clear`
+- Build the firmware: `cmake --build ./build-stm32-cross --target incubator-poc`
+- Build the firmware, connect to a debugger, and upload it: `cmake --build ./build-stm32-cross --target incubator-poc-debug`
+- Lint the firmware: `cmake --build ./build-stm32-cross --target incubator-poc-lint`
+- Format the firmware: `cmake --build ./build-stm32-cross --target incubator-poc-format`
+- Flash the firmware to a board: `cmake --build ./build-stm32-cross --target incubator-poc-flash`
+- Flash the firmware __and__ the startup application to a board: `cmake --build ./build-stm32-cross --target incubator-poc-image-flash`
+- Builds incubator-poc-image.hex, suitable for use with stm's programmer: `cmake --build ./build-stm32-cross --target incubator-poc-image-hex`
+- Builds incubator-poc-image.bin, suitable for some other programmers: `cmake --build ./build-stm32-cross --target incubator-poc-image-bin`
+- Build the startup app, which is also packaged into the image files: `cmake --build ./build-stm32-cross --target incubator-poc-startup`
+- Delete all of the contents on a incubator-poc MCU, and wipe any memory protection: `cmake --build ./build-stm32-cross --target incubator-poc-clear`
 
 The default board revision is currently b1 (DVT). You can change the revision to the NFF board by running cmake `stm32-cross` preset again with
-`cmake --preset stm32-cross -DSTACKER_REVISION=nff .`; or change to EVT using `-DSTACKER_REVISION=a1`.
+`cmake --preset stm32-cross -DINCUBATOR_REVISION=nff .`; or change to EVT using `-DINCUBATOR_REVISION=a1`.
 before re-building the firmware.
 
 ### Debugging
-There's a target called `flex-stacker-debug` that will build the firmware and then spin up a gdb, spin up an openocd, and connect the two; load some useful python scripts; connect to an st-link that should be already plugged in; automatically upload the firmware, and drop you at a breakpoint at boot time. This should all download itself and be ready as soon as `cmake --preset=stm32-cross .` completes, with one exception: Gdb python support is incredibly weird and will somehow always find your python2 that the system has, no matter how hard you try to avoid this. The scripts should work fine, but you have to install setuptools so `pkg_resources` is available, since this isn't really something we want to "install" by downloading it to some random directory and dropping it in gdb's embedded python interpreter's package path, so do the lovely
+There's a target called `incubator-poc-debug` that will build the firmware and then spin up a gdb, spin up an openocd, and connect the two; load some useful python scripts; connect to an st-link that should be already plugged in; automatically upload the firmware, and drop you at a breakpoint at boot time. This should all download itself and be ready as soon as `cmake --preset=stm32-cross .` completes, with one exception: Gdb python support is incredibly weird and will somehow always find your python2 that the system has, no matter how hard you try to avoid this. The scripts should work fine, but you have to install setuptools so `pkg_resources` is available, since this isn't really something we want to "install" by downloading it to some random directory and dropping it in gdb's embedded python interpreter's package path, so do the lovely
 
 `wget https://bootstrap.pypa.io/pip/2.7/get-pip.py`
 `python2.7 ./get-pip.py`
@@ -36,11 +36,11 @@ That means you can do stuff like
 
 ### Host-build
 When compiling the firmware using your local compiler (using the `stm32-host` cmake preset, running `cmake --build ./build-stm32-host`), you can
-- Build tests: `cmake --build ./build-stm32-host --target flex-stacker-tests`
+- Build tests: `cmake --build ./build-stm32-host --target incubator-poc-tests`
 - Run tests: `cmake --build ./build-stm32-host --target test`
-- Format tests: `cmake --build ./build-stm32-host --target flex-stacker-format`
-- Build simulator: `cmake --build ./build-stm32-host --target flex-stacker-simulator` 
-- Build and Test: `cmake --build ./build-stm32-host --target flex-stacker-build-and-test` 
+- Format tests: `cmake --build ./build-stm32-host --target incubator-poc-format`
+- Build simulator: `cmake --build ./build-stm32-host --target incubator-poc-simulator` 
+- Build and Test: `cmake --build ./build-stm32-host --target incubator-poc-build-and-test` 
 
 ## File Structure
 - `./tests/` contains the test-specific entrypoints and actual test code

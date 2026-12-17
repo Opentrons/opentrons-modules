@@ -5,7 +5,7 @@
 #include "firmware/freertos_tasks.hpp"
 #include "firmware/motor_driver_policy.hpp"
 #include "firmware/motor_hardware.h"
-#include "flex-stacker/motor_driver_task.hpp"
+#include "incubator-poc/motor_driver_task.hpp"
 #include "task.h"
 
 namespace motor_driver_task {
