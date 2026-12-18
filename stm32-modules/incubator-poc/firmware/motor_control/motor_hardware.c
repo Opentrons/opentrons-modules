@@ -54,6 +54,9 @@ typedef struct motor_hardware_struct {
     PinConfig estop;
 } motor_hardware_t;
 
+// Reference limit switch for L motor and Z motor
+// .limit_switch_minus = {L_N_HELD_PORT, L_N_HELD_PIN, GPIO_PIN_RESET},
+// .limit_switch_plus = {Z_MINUS_LIMIT_PORT, Z_MINUS_LIMIT_PIN, GPIO_PIN_SET},
 
 static motor_hardware_t _motor_hardware = {
     .initialized = false,
@@ -62,8 +65,8 @@ static motor_hardware_t _motor_hardware = {
         .enable = {X_EN_PORT, X_EN_PIN, GPIO_PIN_SET},
         .direction = {X_DIR_PORT, X_DIR_PIN, GPIO_PIN_SET},
         .step = {X_STEP_PORT, X_STEP_PIN, GPIO_PIN_SET},
-        .limit_switch_minus = {X_MINUS_LIMIT_PORT, X_MINUS_LIMIT_PIN, GPIO_PIN_SET},
-        .limit_switch_plus = {X_PLUS_LIMIT_PORT, X_PLUS_LIMIT_PIN, GPIO_PIN_SET},
+        .limit_switch_minus = {0},
+        .limit_switch_plus = {X_PLUS_LIMIT_PORT, X_PLUS_LIMIT_PIN, GPIO_PIN_RESET},
         .diag0 = {MOTOR_DIAG0_PORT, MOTOR_DIAG0_PIN, GPIO_PIN_SET},
         .ebrake = {0},
         .limit_switch_minus_it = EXTI1_IRQn,
@@ -74,10 +77,10 @@ static motor_hardware_t _motor_hardware = {
         .enable = {Z_EN_PORT, Z_EN_PIN, GPIO_PIN_SET},
         .direction = {Z_DIR_PORT, Z_DIR_PIN, GPIO_PIN_RESET},
         .step = {Z_STEP_PORT, Z_STEP_PIN, GPIO_PIN_SET},
-        .limit_switch_minus = {Z_MINUS_LIMIT_PORT, Z_MINUS_LIMIT_PIN, GPIO_PIN_SET},
-        .limit_switch_plus = {Z_PLUS_LIMIT_PORT, Z_PLUS_LIMIT_PIN, GPIO_PIN_SET},
+        .limit_switch_minus = {Z_MINUS_LIMIT_PORT, Z_MINUS_LIMIT_PIN, GPIO_PIN_RESET},
+        .limit_switch_plus = {0},
         .diag0 = {MOTOR_DIAG0_PORT, MOTOR_DIAG0_PIN, GPIO_PIN_SET},
-        .ebrake = {Z_N_BRAKE_PORT, Z_N_BRAKE_PIN, GPIO_PIN_RESET},
+        .ebrake = {0},
         .limit_switch_minus_it = EXTI3_IRQn,
         .limit_switch_plus_it = EXTI0_IRQn,
     },
@@ -86,11 +89,11 @@ static motor_hardware_t _motor_hardware = {
         .enable = {L_EN_PORT, L_EN_PIN, GPIO_PIN_SET},
         .direction = {L_DIR_PORT, L_DIR_PIN, GPIO_PIN_SET},
         .step = {L_STEP_PORT, L_STEP_PIN, GPIO_PIN_SET},
-        .limit_switch_minus = {L_N_HELD_PORT, L_N_HELD_PIN, GPIO_PIN_RESET},
+        .limit_switch_minus = {Z_PLUS_LIMIT_PORT, Z_PLUS_LIMIT_PIN, GPIO_PIN_RESET},
         .limit_switch_plus = {0},
         .diag0 = {MOTOR_DIAG0_PORT, MOTOR_DIAG0_PIN, GPIO_PIN_SET},
         .ebrake = {0},
-        .limit_switch_minus_it = EXTI9_5_IRQn,
+        .limit_switch_minus_it = EXTI0_IRQn,
         .limit_switch_plus_it = 0,
     },
     .estop = {N_ESTOP_PORT, N_ESTOP_PIN, GPIO_PIN_RESET},
@@ -164,7 +167,7 @@ void motor_hardware_gpio_init(void){
     HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
-    init.Mode = GPIO_MODE_IT_RISING;
+    init.Mode = GPIO_MODE_IT_FALLING;
     init.Pull = GPIO_NOPULL;
 
     // Z MOTOR
