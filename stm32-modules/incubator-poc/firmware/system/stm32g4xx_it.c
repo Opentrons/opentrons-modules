@@ -141,23 +141,19 @@ void EXTI9_5_IRQHandler(void)
         __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_6);
         HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_6);
     }
-    // Latch held limit switch interrupt
+    // L_N_HELD (PB5) is unused; L homes on the Z+ input (EXTI0)
     if (__HAL_GPIO_EXTI_GET_IT(GPIO_PIN_5)) {
         __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_5);
-        if (lim_switch_callback) {
-            lim_switch_callback(MOTOR_L);
-        }
-
     }
 }
 
-// Z+ limit switch interrupt
+// L limit switch interrupt (wired to the Z+ limit input, PA0)
 void EXTI0_IRQHandler(void)
 {
     if (__HAL_GPIO_EXTI_GET_IT(GPIO_PIN_0)) {
         __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_0);
         if (lim_switch_callback) {
-            lim_switch_callback(MOTOR_Z);
+            lim_switch_callback(MOTOR_L);
         }
     }
 }

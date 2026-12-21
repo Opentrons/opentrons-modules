@@ -47,7 +47,7 @@ struct Defaults {
         static constexpr float MICROSTEP = 16;
 
         // switch-to-switch: 192.5 mm - 5.0 mm offset
-        static constexpr float FAST_HOME_DISTANCE = 187.5;
+        static constexpr float FAST_HOME_DISTANCE = 10;
     };
     // Z MOTOR
     struct Z {
@@ -61,11 +61,11 @@ struct Defaults {
         static constexpr float MICROSTEP = 16;
 
         // switch-to-switch: 136.0 mm - 5.0 mm offset
-        static constexpr float FAST_HOME_DISTANCE = 131.0;
+        static constexpr float FAST_HOME_DISTANCE = 10.0;
     };
     // THETA MOTOR
     struct L {
-        static constexpr float SPEED = 1;
+        static constexpr float SPEED = 2;
         static constexpr float ACCELERATION = 1;
         static constexpr float SPEED_DISCONT = 1;
 

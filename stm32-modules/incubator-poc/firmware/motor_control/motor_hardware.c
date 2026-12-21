@@ -54,9 +54,8 @@ typedef struct motor_hardware_struct {
     PinConfig estop;
 } motor_hardware_t;
 
-// Reference limit switch for L motor and Z motor
-// .limit_switch_minus = {L_N_HELD_PORT, L_N_HELD_PIN, GPIO_PIN_RESET},
-// .limit_switch_plus = {Z_MINUS_LIMIT_PORT, Z_MINUS_LIMIT_PIN, GPIO_PIN_SET},
+// Limit switches in use: X homes to X+ (PA2), Z homes to Z- (PC3), and
+// L homes in the minus direction to the Z+ input (PA0).
 
 static motor_hardware_t _motor_hardware = {
     .initialized = false,
@@ -82,7 +81,7 @@ static motor_hardware_t _motor_hardware = {
         .diag0 = {MOTOR_DIAG0_PORT, MOTOR_DIAG0_PIN, GPIO_PIN_SET},
         .ebrake = {0},
         .limit_switch_minus_it = EXTI3_IRQn,
-        .limit_switch_plus_it = EXTI0_IRQn,
+        .limit_switch_plus_it = 0,
     },
     .motor_l = {
         .timer = {0},
@@ -389,37 +388,36 @@ void hw_set_direction(MotorID motor_id, bool direction) {
 }
 
 void hw_enable_lim_switch_irq(MotorID motor_id, bool direction) {
-    if (motor_id == MOTOR_L) {
-        // L motor only has one limit switch on the minus direction, so ignore the direction
-        return;
-    }
     stepper_hardware_t motor = get_motor(motor_id);
     IRQn_Type limit_switch_it = direction ? motor.limit_switch_plus_it : motor.limit_switch_minus_it;
+    // 0 marks a direction with no limit switch installed
+    if (limit_switch_it == 0) {
+        return;
+    }
     NVIC_ClearPendingIRQ(limit_switch_it);
     HAL_NVIC_EnableIRQ(limit_switch_it);
 }
 
 void hw_disable_lim_switch_irq(MotorID motor_id, bool direction) {
-    if (motor_id == MOTOR_L) {
-        // L motor only has one limit switch on the minus direction, so ignore the direction
-        return;
-    }
     stepper_hardware_t motor = get_motor(motor_id);
     IRQn_Type limit_switch_it = direction ? motor.limit_switch_plus_it : motor.limit_switch_minus_it;
+    if (limit_switch_it == 0) {
+        return;
+    }
     HAL_NVIC_DisableIRQ(limit_switch_it);
     NVIC_ClearPendingIRQ(limit_switch_it);
 }
 
 bool hw_read_limit_switch(MotorID motor_id, bool direction) {
     stepper_hardware_t motor = get_motor(motor_id);
-    if (direction) {
-        return HAL_GPIO_ReadPin(motor.limit_switch_plus.port,
-                            motor.limit_switch_plus.pin) ==
-           motor.limit_switch_plus.active_setting;
+    PinConfig limit_switch = direction ? motor.limit_switch_plus : motor.limit_switch_minus;
+    // An unconfigured switch would otherwise read as triggered, since
+    // IDR & pin 0 is always GPIO_PIN_RESET == the zeroed active_setting.
+    if (limit_switch.port == NULL) {
+        return false;
     }
-        return HAL_GPIO_ReadPin(motor.limit_switch_minus.port,
-                                motor.limit_switch_minus.pin) ==
-           motor.limit_switch_minus.active_setting;
+    return HAL_GPIO_ReadPin(limit_switch.port, limit_switch.pin) ==
+           limit_switch.active_setting;
 }
 
 bool hw_read_estop(void) {

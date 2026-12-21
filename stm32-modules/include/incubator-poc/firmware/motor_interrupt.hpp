@@ -148,14 +148,7 @@ class MotorInterruptController {
         return false;
     }
 
-    auto limit_switch_detected() -> void {
-        if (_id == MotorID::MOTOR_L) {
-            // NOLINTNEXTLINE(readability-simplify-boolean-expr)
-            _switch_detected.store(!_direction);
-        } else {
-            _switch_detected.store(true);
-        };
-    }
+    auto limit_switch_detected() -> void { _switch_detected.store(true); }
 
     auto set_diag0_irq(bool enable) -> void { _policy->set_diag0_irq(enable); }
 
