@@ -23,6 +23,8 @@ struct Move {
     float distance;
     bool limit_switch;
     bool has_next_move;
+    // distance and speeds are in degrees via the carousel config
+    bool rotational = false;
 };
 
 class MotorInterruptController {
@@ -85,14 +87,16 @@ class MotorInterruptController {
         reset();
         _policy->enable_motor(_id);
         set_direction(move.direction);
+        const bool rotational = move.rotational;
         _profile = motor_util::MovementProfile(
-            TIMER_FREQ, state->get_speed_discont(),
+            TIMER_FREQ, state->get_speed_discont(rotational),
             // if moving to limit switch, use max speed discont
-            move.limit_switch ? state->get_speed_discont() : state->get_speed(),
-            state->get_accel(),
+            move.limit_switch ? state->get_speed_discont(rotational)
+                              : state->get_speed(rotational),
+            state->get_accel(rotational),
             move.limit_switch ? motor_util::MovementType::OpenLoop
                               : motor_util::MovementType::FixedDistance,
-            state->get_distance(move.distance));
+            state->get_distance(move.distance, rotational));
         _response_id = move.move_id;
         _policy->start_motor_timer(_id);
     }

@@ -12,6 +12,9 @@ struct MotorState {
     // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
     lms::LinearMotionSystemConfig lms_config;
     // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
+    lms::RotationalMotionSystemConfig carousel_config;
+    // Speeds and accel are in degrees for rotational moves, mm otherwise
+    // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
     float speed_mm_per_sec;
     // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
     float accel_mm_per_sec_sq;
@@ -20,17 +23,27 @@ struct MotorState {
     [[nodiscard]] auto get_usteps_per_mm() const -> float {
         return lms_config.get_usteps_per_mm();
     }
-    [[nodiscard]] auto get_speed() const -> float {
-        return speed_mm_per_sec * get_usteps_per_mm();
+    [[nodiscard]] auto get_usteps_per_degree() const -> float {
+        return carousel_config.get_usteps_per_degree();
     }
-    [[nodiscard]] auto get_accel() const -> float {
-        return accel_mm_per_sec_sq * get_usteps_per_mm();
+    [[nodiscard]] auto get_usteps_per_unit(bool rotational) const -> float {
+        return rotational ? get_usteps_per_degree() : get_usteps_per_mm();
     }
-    [[nodiscard]] auto get_speed_discont() const -> float {
-        return speed_mm_per_sec_discont * get_usteps_per_mm();
+    [[nodiscard]] auto get_speed(bool rotational = false) const -> float {
+        return speed_mm_per_sec * get_usteps_per_unit(rotational);
     }
-    [[nodiscard]] auto get_distance(float mm) const -> uint64_t {
-        return static_cast<uint64_t>(mm * get_usteps_per_mm());
+    [[nodiscard]] auto get_accel(bool rotational = false) const -> float {
+        return accel_mm_per_sec_sq * get_usteps_per_unit(rotational);
+    }
+    [[nodiscard]] auto get_speed_discont(bool rotational = false) const
+        -> float {
+        return speed_mm_per_sec_discont * get_usteps_per_unit(rotational);
+    }
+    [[nodiscard]] auto get_distance(float distance,
+                                    bool rotational = false) const
+        -> uint64_t {
+        return static_cast<uint64_t>(distance *
+                                     get_usteps_per_unit(rotational));
     }
 };
 

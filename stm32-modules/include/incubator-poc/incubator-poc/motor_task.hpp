@@ -65,12 +65,12 @@ struct Defaults {
     };
     // THETA MOTOR
     struct L {
-        static constexpr float SPEED = 2;
-        static constexpr float ACCELERATION = 1;
-        static constexpr float SPEED_DISCONT = 1;
+        static constexpr float SPEED = 90;
+        static constexpr float ACCELERATION = 200;
+        static constexpr float SPEED_DISCONT = 20;
 
-        static constexpr float MM_PER_REV =
-            lms::CarouselConfig::mm_per_rev(10);
+        static constexpr float DEGREES_PER_REV =
+            lms::CarouselConfig::degrees_per_rev(5.0);
         static constexpr float STEPS_PER_REV = 200;
         static constexpr float MICROSTEP = 16;
     };
@@ -176,14 +176,16 @@ class MotorTask {
     }
 
     auto make_move(uint32_t id, MotorID motor_id, bool direction,
-                   float distance, bool has_next_move = false) -> Move {
+                   float distance, bool has_next_move = false,
+                   bool rotational = false) -> Move {
         return Move{.motor_id = motor_id,
                     .motor_state = &motor_state(motor_id),
                     .move_id = id,
                     .direction = direction,
                     .distance = distance,
                     .limit_switch = false,
-                    .has_next_move = has_next_move};
+                    .has_next_move = has_next_move,
+                    .rotational = rotational};
     }
 
     auto make_home_move(uint32_t id, MotorID motor_id, bool direction,
@@ -194,7 +196,9 @@ class MotorTask {
                     .direction = direction,
                     .distance = 0,
                     .limit_switch = true,
-                    .has_next_move = has_next_move};
+                    .has_next_move = has_next_move,
+                    // L speeds are in degrees, so its homing must match
+                    .rotational = motor_id == MotorID::MOTOR_L};
     }
 
     auto schedule_move(Move to_scheduled) -> void {
@@ -288,8 +292,10 @@ class MotorTask {
             state.speed_mm_per_sec_discont = m.mm_per_second_discont.value();
         }
         auto direction = m.mm > 0;
-        auto move =
-            make_move(m.id, m.motor_id, direction, std::abs(m.mm), false);
+        // Only the L axis is a carousel: its distance is in degrees
+        const bool rotational = m.motor_id == MotorID::MOTOR_L;
+        auto move = make_move(m.id, m.motor_id, direction, std::abs(m.mm),
+                              false, rotational);
         controller.start_move(move);
     }
 
@@ -381,8 +387,9 @@ class MotorTask {
         static_cast<void>(policy);
         // sent from the driver task so we know we've written to driver
         // successfully
-        motor_state(m.motor_id).lms_config.microstep =
-            pow(2, m.microsteps_power);
+        auto microstep = static_cast<float>(pow(2, m.microsteps_power));
+        motor_state(m.motor_id).lms_config.microstep = microstep;
+        motor_state(m.motor_id).carousel_config.microstep = microstep;
         send_ack_message(m.id);
     }
 
@@ -469,9 +476,10 @@ class MotorTask {
         .speed_mm_per_sec_discont = Defaults::Z::SPEED_DISCONT,
     };
     MotorState _l_state{
-        .lms_config = {.mm_per_rev = Defaults::L::MM_PER_REV,
-                       .steps_per_rev = Defaults::L::STEPS_PER_REV,
-                       .microstep = Defaults::L::MICROSTEP},
+        .lms_config = {},
+        .carousel_config = {.degrees_per_rev = Defaults::L::DEGREES_PER_REV,
+                            .steps_per_rev = Defaults::L::STEPS_PER_REV,
+                            .microstep = Defaults::L::MICROSTEP},
         .speed_mm_per_sec = Defaults::L::SPEED,
         .accel_mm_per_sec_sq = Defaults::L::ACCELERATION,
         .speed_mm_per_sec_discont = Defaults::L::SPEED_DISCONT,
